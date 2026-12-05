@@ -1,0 +1,6 @@
+{
+ "name":"qraft-quantum-exposure-index","version":"1.0.0","type":"module","license":"MIT",
+ "description":"How much of Solana hangs on one key? Top Solana tokens from CoinGecko, scanned on-chain daily for quantum exposure, graded A to F.",
+ "scripts":{"build-index":"node src/build.mjs"},
+ "dependencies":{"@solana/web3.js":"^1.98.0","@solana/spl-token":"^0.4.9","@meteora-ag/cp-amm-sdk":"^1.0.0"}
+}

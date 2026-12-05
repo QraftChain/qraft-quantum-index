@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quantum Scanner · How quantum-safe is this Solana token?</title>
+<meta name="description" content="Paste any Solana token address. See who can still mint, freeze or move it, and how much of its liquidity one Ed25519 key can withdraw. Grade A to F.">
+<link rel="icon" href="/qraft-avatar.png" type="image/png"><link rel="stylesheet" href="/nodes/style.css?v=4"><link rel="stylesheet" href="/qday/q.css?v=5">
+<script src="/qday/s.js?v=3" defer></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="/"><svg class="qraft-mark" width="34" height="34" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" aria-hidden="true"><defs><linearGradient id="header-mark-silver" x1="17" y1="18" x2="111" y2="111" gradientUnits="userSpaceOnUse"><stop stop-color="#fffdf4"/><stop offset=".48" stop-color="#d8e2ef"/><stop offset="1" stop-color="#9cacbe"/></linearGradient><linearGradient id="header-mark-blue" x1="22" y1="15" x2="100" y2="104" gradientUnits="userSpaceOnUse"><stop stop-color="#0b2265"/><stop offset=".42" stop-color="#286df7"/><stop offset="1" stop-color="#12349c"/></linearGradient></defs><path d="M63 10a48 48 0 1 1 0 96 48 48 0 0 1 0-96Zm0 23a25 25 0 1 0 0 50 25 25 0 0 0 0-50Z" fill="url(#header-mark-blue)" fill-rule="evenodd"/><path d="M27 27C39 10 66 4 86 17c29 17 33 54 11 76 15-21-1-40-19-59C60 16 41 13 27 27Z" fill="url(#header-mark-silver)"/><path d="M27 27C13 46 32 65 51 85c16 16 34 24 46 8-15 18-42 18-61 5C10 81 6 48 27 27Z" fill="url(#header-mark-silver)"/><path d="M52 64h24l42 48H94L52 64Z" fill="url(#header-mark-silver)"/></svg>QRAFT</a>
+<nav><a href="/#market">App</a><a href="/#liquidity">Liquidity</a><a href="/nodes">Nodes</a><a href="/transparency">Transparency</a></nav></header>
+<main>
+<section class="hero"><span class="tag">FREE · READ-ONLY · ANY SOLANA TOKEN</span><h1>Quantum <span>Scanner.</span></h1>
+<div class="qd-tabs"><a href="/qday">Solana</a><a href="/qday/btc">Bitcoin</a><a href="/qday/canary">Alarm</a><a href="/qday/lab">Lab</a><a class="on" href="/qday/scan">Scanner</a><a href="/qday/index">Index</a></div>
+<p>Paste a token address (CA). See who can still mint, freeze or move it, who can rewrite the programs its pools run on, and how much of its liquidity one Ed25519 signature can withdraw.</p>
+<form id="f" class="qd-form"><input id="addr" placeholder="Token address, e.g. a pump.fun CA" autocomplete="off" spellcheck="false" maxlength="64"><button id="go">Scan token</button></form>
+<p class="muted qd-note">Public on-chain data only. Nothing to sign. A scan takes 5 to 30 seconds.</p></section>
+
+<section id="out" class="qd-out" hidden>
+ <div class="card sc-head"><div class="sc-grade" id="grade">–</div><div class="sc-id"><div class="sc-name"><h2 id="name">–</h2></div><code id="mint"></code><ul id="notes" class="sc-notes"></ul></div></div>
+ <div class="grid sc-grid">
+  <article class="card"><h3>Mint authority</h3><b class="sc-k" id="k-mint">–</b><p class="muted">Who can create new tokens.</p></article>
+  <article class="card"><h3>Freeze authority</h3><b class="sc-k" id="k-freeze">–</b><p class="muted">Who can freeze a holder's tokens.</p></article>
+  <article class="card"><h3>Permanent delegate</h3><b class="sc-k" id="k-pd">–</b><p class="muted">Token-2022 only. Who can move tokens out of any wallet.</p></article>
+ </div>
+ <div class="card"><h3>Liquidity: who can pull it?</h3>
+  <div class="sc-bar" id="bar"></div>
+  <div class="sc-legend"><span><i class="k"></i>One Ed25519 signature <b id="l-key">–</b></span><span><i class="p"></i>Held by a program <b id="l-prog">–</b></span><span><i class="l"></i>Locked or burned <b id="l-lock">–</b></span></div>
+  <p class="muted" id="liq-note"></p>
+  <table><thead><tr><th>Pool</th><th>Liquidity</th><th>One-key share</th><th>Who can upgrade the program</th></tr></thead><tbody id="pools"></tbody></table></div>
+ <div class="card"><h3>Holders</h3><p id="holders" class="muted"></p></div>
+ <div class="card qd-cta"><div><h3>Hold it behind a post-quantum key.</h3><p class="muted">Whatever the grade, every holder's wallet is an Ed25519 key. A QRAFT vault only moves funds with an SLH-DSA signature (NIST FIPS 205), live on mainnet. LPs can keep positions in a vault too.</p></div>
+  <div class="qd-actions"><a class="qd-btn" href="/#vault">Protect my tokens</a><a class="qd-btn ghost" id="share" target="_blank" rel="noopener noreferrer">Share this grade</a></div></div>
+</section>
+
+<section class="grid how">
+ <article class="card"><h3>What the grade measures</h3><p>Structure, not code bugs. Authorities that a single Ed25519 key holds, liquidity one signature can withdraw, and programs a key or multisig can rewrite. On Q-Day, every Ed25519 key can be derived from public data.</p></article>
+ <article class="card"><h3>How liquidity is measured</h3><p>The top pools come from DexScreener. LP tokens are traced to their holders; burned LP counts as locked. Concentrated pools (Orca, Raydium CLMM, Meteora DLMM) use their 30 largest positions, weighted by liquidity: an approximation.</p></article>
+ <article class="card"><h3>Grades</h3><p><b>A</b> nothing hangs on one key beyond the network itself. <b>B–C</b> some liquidity or control rests on single keys. <b>D–F</b> one key can mint, freeze, move holders' tokens or pull most liquidity.</p></article>
+</section>
+</main>
+<footer>QRAFT · <a href="/">qraftchain.com</a> · Read-only analysis of public data. It can be incomplete and is not financial advice or a security audit.</footer>
+</body></html>

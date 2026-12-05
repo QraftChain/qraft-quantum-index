@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quantum Exposure Index · How much of Solana hangs on one key?</title>
+<meta name="description" content="The largest Solana tokens, scanned every day: who can still mint, freeze or move them, and how much of their liquidity one Ed25519 signature can pull. Data by CoinGecko API.">
+<link rel="icon" href="/qraft-avatar.png" type="image/png"><link rel="stylesheet" href="/nodes/style.css?v=4"><link rel="stylesheet" href="/qday/q.css?v=5">
+<script src="/qday/i.js?v=2" defer></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="/"><svg class="qraft-mark" width="34" height="34" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" aria-hidden="true"><defs><linearGradient id="header-mark-silver" x1="17" y1="18" x2="111" y2="111" gradientUnits="userSpaceOnUse"><stop stop-color="#fffdf4"/><stop offset=".48" stop-color="#d8e2ef"/><stop offset="1" stop-color="#9cacbe"/></linearGradient><linearGradient id="header-mark-blue" x1="22" y1="15" x2="100" y2="104" gradientUnits="userSpaceOnUse"><stop stop-color="#0b2265"/><stop offset=".42" stop-color="#286df7"/><stop offset="1" stop-color="#12349c"/></linearGradient></defs><path d="M63 10a48 48 0 1 1 0 96 48 48 0 0 1 0-96Zm0 23a25 25 0 1 0 0 50 25 25 0 0 0 0-50Z" fill="url(#header-mark-blue)" fill-rule="evenodd"/><path d="M27 27C39 10 66 4 86 17c29 17 33 54 11 76 15-21-1-40-19-59C60 16 41 13 27 27Z" fill="url(#header-mark-silver)"/><path d="M27 27C13 46 32 65 51 85c16 16 34 24 46 8-15 18-42 18-61 5C10 81 6 48 27 27Z" fill="url(#header-mark-silver)"/><path d="M52 64h24l42 48H94L52 64Z" fill="url(#header-mark-silver)"/></svg>QRAFT</a>
+<nav><a href="/#market">App</a><a href="/#liquidity">Liquidity</a><a href="/nodes">Nodes</a><a href="/transparency">Transparency</a></nav></header>
+<main>
+<section class="hero"><span class="tag">UPDATED DAILY · TOP SOLANA TOKENS</span><h1>Quantum Exposure <span>Index.</span></h1>
+<div class="qd-tabs"><a href="/qday">Solana</a><a href="/qday/btc">Bitcoin</a><a href="/qday/canary">Alarm</a><a href="/qday/lab">Lab</a><a href="/qday/scan">Scanner</a><a class="on" href="/qday/index">Index</a></div>
+<p>The largest Solana tokens on CoinGecko, run through the QRAFT Quantum Scanner every day. How much of Solana's value and liquidity rests on a single Ed25519 key?</p>
+<p class="muted qd-note" id="status">Loading the index…</p></section>
+
+<section id="out" class="qd-out" hidden>
+ <div class="grid qi-head">
+  <article class="card"><h3>Value one key can control</h3><b class="qd-big" id="h-value">–</b><p class="muted" id="h-value-note"></p></article>
+  <article class="card"><h3>Liquidity one signature can pull</h3><b class="qd-big" id="h-liq">–</b><p class="muted" id="h-liq-note"></p></article>
+  <article class="card"><h3>Grades</h3><div class="qi-grades" id="grades"></div><p class="muted" id="h-count"></p></article>
+ </div>
+ <div class="card" id="trend-card"><h3>Trend</h3><div id="trend"></div></div>
+ <div class="card">
+  <div class="qi-bar"><div class="qd-tabs qi-filter" id="filter"><a class="on" data-f="all">All</a><a data-f="meme">Memecoins</a><a data-f="stable">Stablecoins</a><a data-f="rwa">Tokenized assets</a><a data-f="other">Others</a></div><span class="qi-cg">Data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">CoinGecko API</a></span></div>
+  <table><thead><tr><th>#</th><th>Token</th><th>Value on Solana</th><th>Grade</th><th>Mint · Freeze</th><th>One-key liquidity</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+  <p class="muted" id="stable-note" hidden>Stablecoin and tokenized-asset issuers keep mint and freeze rights on purpose, to comply with regulation. The grade shows that this control rests on keys, not that the issuer is untrustworthy.</p>
+ </div>
+</section>
+
+<section class="grid how">
+ <article class="card"><h3>What "one key" means</h3><p>On Solana, every wallet address is an Ed25519 public key. A large enough quantum computer could derive its private key with Shor's algorithm. The index counts what a single such key controls: minting, freezing, seizing, or pulling liquidity.</p></article>
+ <article class="card"><h3>How it's built</h3><p>Token list and prices: CoinGecko API (Solana ecosystem, by market cap). Value on Solana = on-chain supply × price, capped at circulating market cap, so multi-chain and mostly-locked tokens are not overstated. Every token is scanned on Solana mainnet with the same method as the <a href="/qday/scan">Scanner</a>.</p></article>
+ <article class="card"><h3>Limits</h3><p>Liquidity covers each token's largest pools. Concentrated pools use their largest positions, an approximation. This measures structure, not code bugs, and is not an audit or financial advice.</p></article>
+</section>
+</main>
+<footer>QRAFT · <a href="/">qraftchain.com</a> · Data by CoinGecko API and Solana mainnet. Not financial advice.</footer>
+</body></html>
