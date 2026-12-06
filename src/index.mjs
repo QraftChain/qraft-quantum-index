@@ -1,10 +1,9 @@
 // QRAFT Quantum Exposure Index: scanner + daily index.
 // Reads public data only: Solana mainnet RPC and the CoinGecko API. Nothing is signed.
 import {PublicKey} from '@solana/web3.js';
-import {TOKEN_PROGRAM_ID,TOKEN_2022_PROGRAM_ID} from '@solana/spl-token';
 import {CpAmm,derivePositionNftAccount} from '@meteora-ag/cp-amm-sdk';
 import nodeFs from 'node:fs';import nodePath from 'node:path';
-const TOKEN=TOKEN_PROGRAM_ID.toBase58(),TOKEN22=TOKEN_2022_PROGRAM_ID.toBase58(),SOL='So11111111111111111111111111111111111111112';
+const TOKEN='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',TOKEN22='TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb',SOL='So11111111111111111111111111111111111111112';
 const j=async(u)=>{const r=await fetch(u,{signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error('http '+r.status);return r.json();};
 
 // Quantum Scanner: read-only structural report for any Solana token.
@@ -28,20 +27,31 @@ const SQUADS=new Set(['SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf','SMPLecH534N
 const scanCache=new Map(),progCache=new Map();let scanning=0;
 const short=k=>k.slice(0,4)+'…'+k.slice(-4);
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('timeout')),ms))]);
-async function who(rpc,key){
+// An authority that is not a wallet is followed down to whoever can change it:
+// a program is resolved to its upgrade authority, a program-owned account to its owner program's
+// upgrade authority, up to 3 levels. `controller` is the effective end of that chain.
+async function who(rpc,key,depth=0){
  if(!key)return {kind:'none'};const k=key.toBase58();
- if(PublicKey.isOnCurve(key.toBytes()))return {kind:'key',address:k};
  const a=await rpc.getAccountInfo(key).catch(()=>null);
+ // Program IDs are regular keypair addresses: an executable account is a program, not a wallet.
+ if(PublicKey.isOnCurve(key.toBytes())&&!a?.executable)return {kind:'key',address:k};
  if(a&&SQUADS.has(a.owner.toBase58()))return {kind:'multisig',address:k};
- return {kind:'pda',address:k};
+ const v={kind:'pda',address:k};
+ if(a&&depth<3){const owner=a.owner.toBase58();let via=null;
+  if(a.executable)via=k;else if(owner!=='11111111111111111111111111111111')via=owner;
+  if(via){const up=await programAuth(rpc,via,depth+1).catch(()=>({kind:'unknown'}));v.via=via;v.controller=up.kind==='pda'?(up.controller||'pda'):up.kind;}}
+ return v;
 }
-async function programAuth(rpc,id){
+async function programAuth(rpc,id,depth=0){
  const hit=progCache.get(id);if(hit&&Date.now()-hit.at<3600_000)return hit.v;
  const a=await rpc.getAccountInfo(new PublicKey(id));let v;
  if(!a)v={kind:'unknown'};else if(a.owner.toBase58()!==UPGRADEABLE)v={kind:'none'};
- else{const pd=await rpc.getAccountInfo(new PublicKey(a.data.subarray(4,36)),{dataSlice:{offset:0,length:45}});v=pd.data[12]===1?await who(rpc,new PublicKey(pd.data.subarray(13,45))):{kind:'none'};}
+ else{const pd=await rpc.getAccountInfo(new PublicKey(a.data.subarray(4,36)),{dataSlice:{offset:0,length:45}});v=pd.data[12]===1?await who(rpc,new PublicKey(pd.data.subarray(13,45)),depth):{kind:'none'};}
  progCache.set(id,{at:Date.now(),v});return v;
 }
+// A program or PDA whose chain ends at one Ed25519 key is graded like that key.
+const eff=x=>x&&x.kind==='pda'&&x.controller==='key'?'key':x?.kind;
+const chainNote=x=>x&&x.kind==='pda'&&x.controller==='key'?' (through a program that one Ed25519 key can upgrade)':'';
 // Split one LP-token pool between wallets (Ed25519 keys), programs and burned liquidity.
 async function lpSplit(rpc,data,cfg){
  const lp=new PublicKey(data.subarray(cfg.lp,cfg.lp+32));
@@ -100,12 +110,12 @@ async function holders(rpc,mint,supply){
 function grade(r){
  const pts={key:3,pda:1,multisig:1,none:0,unknown:1};const notes=[];let p=0;
  const add=(n,why)=>{if(n>0){p+=n;notes.push(why);}};
- add({key:3,pda:1,multisig:1}[r.mintAuthority.kind]||0,r.mintAuthority.kind==='key'?'One Ed25519 key can still mint unlimited new tokens.':'New tokens can still be minted by a program or multisig.');
- add({key:2,pda:1,multisig:1}[r.freezeAuthority.kind]||0,r.freezeAuthority.kind==='key'?'One Ed25519 key can freeze any holder.':'A program or multisig can still freeze holders.');
- if(r.permanentDelegate)add(r.permanentDelegate.kind==='key'?3:2,'A permanent delegate can move tokens out of any wallet.');
+ add({key:3,pda:1,multisig:1}[eff(r.mintAuthority)]||0,eff(r.mintAuthority)==='key'?'One Ed25519 key can still mint unlimited new tokens'+chainNote(r.mintAuthority)+'.':'New tokens can still be minted by a program or multisig.');
+ add({key:2,pda:1,multisig:1}[eff(r.freezeAuthority)]||0,eff(r.freezeAuthority)==='key'?'One Ed25519 key can freeze any holder'+chainNote(r.freezeAuthority)+'.':'A program or multisig can still freeze holders.');
+ if(r.permanentDelegate)add(eff(r.permanentDelegate)==='key'?3:2,'A permanent delegate can move tokens out of any wallet'+chainNote(r.permanentDelegate)+'.');
  if(r.transferHook)add(1,'Every transfer runs a hook program.');
- const worst=r.pools.reduce((m,x)=>Math.max(m,pts[x.upgrade.kind]??1),0);
- add(worst,worst>=3?'A pool program can be rewritten by one Ed25519 key.':'Pool programs are upgradeable by a multisig or program, whose signers use Ed25519 keys.');
+ const worst=r.pools.reduce((m,x)=>Math.max(m,pts[eff(x.upgrade)]??1),0);
+ add(worst,worst>=3?'A pool program can be rewritten by one Ed25519 key'+(r.pools.some(x=>x.upgrade.kind!=='key'&&eff(x.upgrade)==='key')?', directly or through another program':'')+'.':'Pool programs are upgradeable by a multisig or program, whose signers use Ed25519 keys.');
  const k=r.liquidity.keyShare;add(k>=50?3:k>=20?2:k>1?1:0,`${k}% of measured liquidity can be withdrawn with a single Ed25519 signature.`);
  const g=p<=1?'A':p<=3?'B':p<=5?'C':p<=7?'D':p<=9?'E':'F';return {grade:g,points:p,notes};
 }
@@ -182,7 +192,7 @@ async function buildIndex(rpc,dir,size){
   if(!r)continue;
   rows.push({id:c.id,name:c.name,symbol:(c.symbol||'').toUpperCase(),mint:r.mint,price:c.current_price,mcapRank:c.market_cap_rank,
    solanaValue:c.market_cap>0?Math.min(r.supply*c.current_price,c.market_cap):r.supply*c.current_price,cat:stables.has(c.id)?'stable':rwa.has(c.id)?'rwa':memes.has(c.id)?'meme':'other',
-   grade:r.grade,points:r.points,mint_:r.mintAuthority.kind,freeze:r.freezeAuthority.kind,delegate:r.permanentDelegate?.kind||null,
+   grade:r.grade,points:r.points,mint_:eff(r.mintAuthority),freeze:eff(r.freezeAuthority),delegate:eff(r.permanentDelegate)||null,
    liqUsd:r.liquidity.measuredUsd,keyUsd:r.liquidity.keyUsd,keyShare:r.liquidity.keyShare});
   await new Promise(z=>setTimeout(z,1500));
  }
@@ -210,3 +220,6 @@ export function startIndex(rpc,dir,size=100){
   try{IDX=await buildIndex(rpc,dir,size);console.log('qindex',IDX.rows.length,'tokens in',Math.round((Date.now()-t)/1000),'s');}catch(e){console.error('qindex',e.message);}finally{idxRunning=false;}};
  setTimeout(tick,30_000);setInterval(tick,3600_000);
 }
+
+// Exported for tests.
+export {who,programAuth,grade};

@@ -5,12 +5,14 @@ const usd=n=>n==null?'–':'$'+Number(n).toLocaleString('en-US',{maximumFraction
 const pct=n=>(Math.round(n*10)/10).toLocaleString('en-US')+'%';
 const short=a=>a?a.slice(0,4)+'…'+a.slice(-4):'';
 const KIND={none:['Nobody','ok','Revoked'],key:['One Ed25519 key','bad',''],multisig:['Multisig','mid','Each signer is an Ed25519 key'],pda:['A program (PDA)','mid','Often a multisig; its signers use Ed25519 keys'],unknown:['Unknown','mid','']};
+// A program whose upgrade chain ends at one Ed25519 key is shown as that key's risk.
+const kindOf=k=>k.kind==='pda'&&k.controller==='key'?['A program one key can upgrade','bad','Its upgrade authority is one Ed25519 key']:k.kind==='pda'&&k.controller==='none'?['An immutable program','mid','Cannot be upgraded; follows its own rules']:k.kind==='pda'&&k.controller==='multisig'?['A program run by a multisig','mid','Upgradeable by a multisig; signers use Ed25519 keys']:(KIND[k.kind]||KIND.unknown);
 function kind(el,k,naText){
  if(!k){el.className='sc-k ok';el.innerHTML=esc(naText||'None');return;}
- const [t,c,sub]=KIND[k.kind]||KIND.unknown;el.className='sc-k '+c;
+ const [t,c,sub]=kindOf(k);el.className='sc-k '+c;
  el.innerHTML=esc(t)+'<small>'+esc(k.address?short(k.address)+(sub?' · '+sub:''):sub)+'</small>';
 }
-const tag=k=>{const [t,c]=KIND[k.kind]||KIND.unknown;return `<span class="sc-tag ${c}">${esc(t)}</span>`;};
+const tag=k=>{const [t,c]=kindOf(k);return `<span class="sc-tag ${c}">${esc(t)}</span>`;};
 const msgs=['Reading the token mint…','Finding its pools…','Tracing LP holders and positions…','Checking who can upgrade each program…','Almost there…'];
 async function run(addr){
  const btn=$('#go');btn.disabled=true;let i=0;btn.textContent='Scanning…';const note=$('.qd-note');note.style.color='';
